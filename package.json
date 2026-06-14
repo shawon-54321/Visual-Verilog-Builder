@@ -1,0 +1,18 @@
+{
+  "name": "visual-verilog-builder",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/web",
+    "apps/api"
+  ],
+  "scripts": {
+    "dev": "concurrently -n web,api -c cyan,magenta \"npm run dev -w @vvlb/web\" \"npm run dev -w @vvlb/api\"",
+    "build": "npm run build -w @vvlb/web && npm run build -w @vvlb/api",
+    "test": "npm run test -w @vvlb/web",
+    "typecheck": "npm run typecheck -w @vvlb/web && npm run typecheck -w @vvlb/api"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.3"
+  }
+}
