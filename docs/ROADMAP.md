@@ -29,7 +29,7 @@
 ## Release 4 — FPGA and education workflows
 
 - XDC/QSF/LPF constraint editors and board presets.
-- Yosys synthesis reports, lint integration, testbench generation, truth tables, K-maps, and FSM designer.
+- Yosys synthesis reports, lint integration, testbench generation, truth tables, and K-maps.
 - AI command layer that translates requests such as “Create a 4-bit ripple-carry adder” into validated schematic transactions.
 
 ## Release 5 — multi-user professional deployment

@@ -16,6 +16,7 @@ This repository is a production-oriented vertical slice: the architecture suppor
 - Integrated waveform table.
 - Validation for floating pins, multiple drivers, invalid clocks, unused outputs, unsupported blocks, and combinational loops.
 - Guideline-formatted synthesizable SystemVerilog generation, `.sv` download, simple structural Verilog import, and XDC constraint template download.
+- Separate FSM Design / ASM Chart workspace with validated NSL, continuous output logic, PSR generation, RTL preview, copy, and `.sv` download.
 - IndexedDB autosave, explicit save/open, JSON import/export.
 - Express API scaffold with a storage adapter interface.
 - Unit tests and implementation roadmap.

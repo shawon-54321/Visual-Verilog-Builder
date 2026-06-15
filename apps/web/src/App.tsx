@@ -10,17 +10,19 @@ import { ReactFlowProvider } from '@xyflow/react';
 import { putProject } from './core/projectDb';
 import { useCircuitStore } from './store/useCircuitStore';
 import { BottomPanel } from './components/BottomPanel';
+import { FsmDesigner } from './components/FsmDesigner';
 import { PropertiesPanel } from './components/PropertiesPanel';
 import { SchematicCanvas } from './components/SchematicCanvas';
 import { StatusBar } from './components/StatusBar';
 import { Toolbox } from './components/Toolbox';
-import { Toolbar } from './components/Toolbar';
+import { Toolbar, type WorkspaceSection } from './components/Toolbar';
 
 const DEFAULT_BOTTOM_PANEL_HEIGHT = 210;
 const MIN_BOTTOM_PANEL_HEIGHT = 72;
 const MIN_WORKSPACE_HEIGHT = 180;
 const FIXED_SHELL_ROWS_HEIGHT = 58 + 42 + 6 + 26;
 const BOTTOM_PANEL_HEIGHT_KEY = 'vvlb-bottom-panel-height';
+const WORKSPACE_SECTION_KEY = 'vvlb-workspace-section';
 
 type AppShellStyle = CSSProperties & {
   '--bottom-panel-height': string;
@@ -67,6 +69,9 @@ export default function App() {
   const bottomPanelHeightRef = useRef(DEFAULT_BOTTOM_PANEL_HEIGHT);
   const resizeStartRef = useRef<{ pointerId: number; y: number; height: number } | null>(null);
   const [bottomPanelHeight, setBottomPanelHeight] = useState(getInitialBottomPanelHeight);
+  const [activeSection, setActiveSection] = useState<WorkspaceSection>(() => (
+    window.localStorage.getItem(WORKSPACE_SECTION_KEY) === 'fsm' ? 'fsm' : 'schematic'
+  ));
   const mode = useCircuitStore((state) => state.simulationMode);
   const running = useCircuitStore((state) => state.running);
   const stepSimulation = useCircuitStore((state) => state.stepSimulation);
@@ -128,11 +133,11 @@ export default function App() {
   };
 
   useEffect(() => {
-    if (!running || mode === 'step') return;
+    if (activeSection !== 'schematic' || !running || mode === 'step') return;
     const delay = mode === 'slow' ? 850 : mode === 'fast' ? 110 : 350;
     const interval = window.setInterval(stepSimulation, delay);
     return () => window.clearInterval(interval);
-  }, [mode, running, stepSimulation]);
+  }, [activeSection, mode, running, stepSimulation]);
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -144,6 +149,7 @@ export default function App() {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
+      if (activeSection !== 'schematic') return;
       if (target?.matches('input, textarea, select')) return;
       const store = useCircuitStore.getState();
       if (event.key === 'Delete' || event.key === 'Backspace') store.deleteSelected();
@@ -155,7 +161,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [activeSection]);
 
   useEffect(() => {
     const onResize = () => updateBottomPanelHeight(bottomPanelHeightRef.current);
@@ -171,11 +177,16 @@ export default function App() {
     appShellRef.current?.clientHeight ?? window.innerHeight,
   );
   const appShellStyle: AppShellStyle = { '--bottom-panel-height': `${bottomPanelHeight}px` };
+  const changeSection = (section: WorkspaceSection) => {
+    setActiveSection(section);
+    window.localStorage.setItem(WORKSPACE_SECTION_KEY, section);
+  };
 
   return (
     <ReactFlowProvider>
-      <div className="app-shell" ref={appShellRef} style={appShellStyle}>
-        <Toolbar />
+      <div className={`app-shell ${activeSection === 'fsm' ? 'fsm-shell' : ''}`} ref={appShellRef} style={appShellStyle}>
+        <Toolbar activeSection={activeSection} onSectionChange={changeSection} />
+        {activeSection === 'schematic' ? <>
         <div className="project-strip">
           <label>Project <input value={projectName} onChange={(event) => setProjectName(event.target.value)} /></label>
           <label>Top module <input value={moduleName} onChange={(event) => setModuleName(event.target.value)} /></label>
@@ -205,6 +216,7 @@ export default function App() {
         />
         <BottomPanel />
         <StatusBar />
+        </> : <FsmDesigner />}
       </div>
     </ReactFlowProvider>
   );

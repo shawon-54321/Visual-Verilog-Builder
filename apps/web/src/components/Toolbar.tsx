@@ -6,6 +6,13 @@ import { listProjects, putProject } from '../core/projectDb';
 import { useCircuitStore } from '../store/useCircuitStore';
 import type { CircuitProject } from '../types/circuit';
 
+export type WorkspaceSection = 'schematic' | 'fsm';
+
+interface ToolbarProps {
+  activeSection: WorkspaceSection;
+  onSectionChange: (section: WorkspaceSection) => void;
+}
+
 function downloadText(filename: string, text: string, type = 'text/plain') {
   const blob = new Blob([text], { type });
   const url = URL.createObjectURL(blob);
@@ -20,7 +27,7 @@ function constraintsTemplate(moduleName: string): string {
   return `# Constraint template generated for ${sanitizeIdentifier(moduleName)}\n# Replace PACKAGE_PIN placeholders using your FPGA board documentation.\n\n# set_property PACKAGE_PIN <pin> [get_ports <signal>]\n# set_property IOSTANDARD LVCMOS33 [get_ports <signal>]\n`;
 }
 
-export function Toolbar() {
+export function Toolbar({ activeSection, onSectionChange }: ToolbarProps) {
   const state = useCircuitStore();
   const { fitView } = useReactFlow();
   const jsonInput = useRef<HTMLInputElement>(null);
@@ -60,7 +67,7 @@ export function Toolbar() {
   const emitVerilog = () => {
     const result = generateVerilog(state.nodes, state.edges, state.moduleName);
     state.setGeneratedVerilog(result.code);
-    if (result.warnings.length) window.alert(`Verilog generated with warnings:\n\n${result.warnings.join('\n')}`);
+    if (result.warnings.length) window.alert(`RTL generated with warnings:\n\n${result.warnings.join('\n')}`);
   };
 
   const exportVerilog = () => {
@@ -97,6 +104,13 @@ export function Toolbar() {
         <div><h1>Visual Verilog Builder</h1><p>Digital schematic → synthesizable HDL</p></div>
       </div>
 
+      <div className="toolbar-section-switch" aria-label="Workspace section">
+        <button type="button" className={activeSection === 'schematic' ? 'active' : ''} onClick={() => onSectionChange('schematic')}>Schematic</button>
+        <button type="button" className={activeSection === 'fsm' ? 'active' : ''} onClick={() => onSectionChange('fsm')}>FSM / ASM</button>
+      </div>
+
+      {activeSection === 'schematic' && <>
+      <div className="toolbar-divider" />
       <div className="toolbar-group">
         <button type="button" onClick={state.newProject}>New</button>
         <button type="button" onClick={open}>Open</button>
@@ -126,6 +140,7 @@ export function Toolbar() {
       </div>
 
       <button type="button" className="ml-auto secondary-button" onClick={state.loadDemo}>Load demo</button>
+      </>}
     </header>
   );
 }
