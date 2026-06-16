@@ -20,14 +20,18 @@ const definition: FsmDefinition = {
       id: 'idle',
       name: 'IDLE',
       encoding: '',
-      nextStateExpression: 'start ? RUN : IDLE',
+      transitionCondition: 'start',
+      trueStateId: 'run',
+      falseStateId: 'idle',
       outputExpressions: { busy: "1'b0" },
     },
     {
       id: 'run',
       name: 'RUN',
       encoding: '',
-      nextStateExpression: 'start ? RUN : IDLE',
+      transitionCondition: 'start',
+      trueStateId: 'run',
+      falseStateId: 'idle',
       outputExpressions: { busy: "1'b1" },
     },
   ],
@@ -63,7 +67,7 @@ describe('FSM RTL generator', () => {
     const invalid: FsmDefinition = {
       ...definition,
       states: [
-        { ...definition.states[0], nextStateExpression: 'missing ? IDLE : RUN' },
+        { ...definition.states[0], transitionCondition: 'missing' },
         { ...definition.states[1], name: 'IDLE', outputExpressions: { busy: '' } },
       ],
     };

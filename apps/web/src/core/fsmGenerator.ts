@@ -12,7 +12,9 @@ export interface FsmState {
   id: string;
   name: string;
   encoding: string;
-  nextStateExpression: string;
+  transitionCondition: string;
+  trueStateId: string;
+  falseStateId: string;
   outputExpressions: Record<string, string>;
 }
 
@@ -153,9 +155,15 @@ export function validateFsmDefinition(definition: FsmDefinition): string[] {
     definition.resetName,
     ...definition.inputs.map((signal) => signal.name),
   ].filter(Boolean));
-  const nextStateIdentifiers = new Set([...inputIdentifiers, ...stateNames.filter(Boolean)]);
+  const stateById = new Map(definition.states.map((state) => [state.id, state]));
   for (const state of definition.states) {
-    errors.push(...validateExpression(state.nextStateExpression, nextStateIdentifiers, `Next-state logic for ${state.name || '(blank state)'}`));
+    errors.push(...validateExpression(state.transitionCondition, inputIdentifiers, `Transition condition for ${state.name || '(blank state)'}`));
+    if (!stateById.has(state.trueStateId)) {
+      errors.push(`True transition state for ${state.name || '(blank state)'} must be selected from the state list.`);
+    }
+    if (!stateById.has(state.falseStateId)) {
+      errors.push(`False transition state for ${state.name || '(blank state)'} must be selected from the state list.`);
+    }
   }
 
   for (const output of definition.outputs) {
@@ -227,8 +235,10 @@ export function generateFsmSystemVerilog(definition: FsmDefinition): FsmGenerati
   lines.push('');
   lines.push(`    ${definition.caseStyle} (pstate)`);
   for (const state of definition.states) {
+    const trueState = definition.states.find((item) => item.id === state.trueStateId)!;
+    const falseState = definition.states.find((item) => item.id === state.falseStateId)!;
     lines.push(`      ${state.name}: begin`);
-    lines.push(`        nstate = ${state.nextStateExpression.trim()};`);
+    lines.push(`        nstate = ${state.transitionCondition.trim()} ? ${trueState.name} : ${falseState.name};`);
     lines.push('      end');
   }
   lines.push('');
